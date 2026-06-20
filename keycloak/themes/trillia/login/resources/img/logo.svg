@@ -1,0 +1,9 @@
+<svg width="180" height="40" viewBox="0 0 180 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Trillia wordmark -->
+  <text x="0" y="30" font-family="Arial, sans-serif" font-weight="700" font-size="26" fill="#FFFFFF" letter-spacing="-0.5">trillia</text>
+  <!-- B3 badge -->
+  <rect x="108" y="6" width="32" height="22" rx="4" fill="#004DFF"/>
+  <text x="113" y="23" font-family="Arial, sans-serif" font-weight="700" font-size="14" fill="#FFFFFF">B3</text>
+  <!-- Accent dot -->
+  <circle cx="148" cy="32" r="4" fill="#004DFF"/>
+</svg>
