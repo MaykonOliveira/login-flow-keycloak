@@ -1,0 +1,45 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: auth-service
+    url: http://auth-service:3000
+    routes:
+      - name: auth-login
+        paths:
+          - /auth/login
+        strip_path: false
+        preserve_host: true
+      - name: auth-callback
+        paths:
+          - /auth/callback
+        strip_path: false
+        preserve_host: true
+      - name: auth-check
+        paths:
+          - /auth/check
+        strip_path: false
+        preserve_host: true
+      - name: auth-logout
+        paths:
+          - /auth/logout
+        strip_path: false
+        preserve_host: true
+      - name: auth-login-direct
+        paths:
+          - /auth/login-direct
+        methods:
+          - POST
+        strip_path: false
+        preserve_host: true
+
+  - name: home-service
+    url: http://home-app:4000
+    routes:
+      - name: home-route
+        paths:
+          - /
+        strip_path: false
+        preserve_host: true
+    plugins:
+      - name: session-auth
