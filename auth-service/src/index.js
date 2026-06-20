@@ -63,6 +63,9 @@ app.get('/auth/login', (req, res) => {
   authUrl.searchParams.set('code_challenge_method', 'S256');
   authUrl.searchParams.set('state', state);
 
+  const idpHint = req.query.idp_hint;
+  if (idpHint) authUrl.searchParams.set('kc_idp_hint', idpHint);
+
   res.redirect(authUrl.toString());
 });
 

@@ -52,6 +52,74 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "moliveira",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "moliveira.anschau@gmail.com",
+      "firstName": "Maykon",
+      "lastName": "Anschau",
+      "credentials": []
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "google-existing-users-only",
+      "description": "Permite login via Google apenas para usuários já cadastrados",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "idp-detect-existing-broker-user",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "idp-auto-link",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": true,
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "google-existing-users-only",
+      "config": {
+        "clientId": "455699707942-6lhcfr3pe4adku5bs476k299cja5826k.apps.googleusercontent.com",
+        "clientSecret": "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",
+        "defaultScope": "openid profile email",
+        "syncMode": "IMPORT"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "google-email-mapper",
+      "identityProviderAlias": "google",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": { "syncMode": "INHERIT", "claim": "email", "user.attribute": "email" }
+    },
+    {
+      "name": "google-name-mapper",
+      "identityProviderAlias": "google",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": { "syncMode": "INHERIT", "claim": "name", "user.attribute": "name" }
     }
   ]
 }
