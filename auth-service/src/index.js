@@ -116,6 +116,7 @@ app.get('/auth/callback', async (req, res) => {
       keycloakSid: session_state || claims.session_state || null,
       name: claims.name || claims.preferred_username,
       email: claims.email || '',
+      idToken: tokens.id_token,
       expiresAt: new Date(Date.now() + SESSION_TTL),
     });
 
@@ -158,9 +159,22 @@ app.get('/auth/check', async (req, res) => {
 
 app.post('/auth/logout', async (req, res) => {
   const sessionId = req.cookies.platform_session;
-  if (sessionId) await sessions.deleteOne({ _id: sessionId });
+  let idToken = null;
+  if (sessionId) {
+    const session = await sessions.findOne({ _id: sessionId });
+    idToken = session?.idToken || null;
+    await sessions.deleteOne({ _id: sessionId });
+  }
   res.clearCookie('platform_session', { path: '/' });
-  res.json({ ok: true });
+
+  const appBase = REDIRECT_URI.replace('/auth/callback', '');
+  const logoutUrl = new URL(
+    `${KC_PUBLIC_BASE}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/logout`
+  );
+  logoutUrl.searchParams.set('post_logout_redirect_uri', `${appBase}/auth/login`);
+  if (idToken) logoutUrl.searchParams.set('id_token_hint', idToken);
+
+  res.json({ ok: true, redirectUrl: logoutUrl.toString() });
 });
 
 app.post('/auth/login-direct', async (req, res) => {
@@ -201,6 +215,7 @@ app.post('/auth/login-direct', async (req, res) => {
       keycloakSid: tokens.session_state || claims.session_state || null,
       name: claims.name || claims.preferred_username,
       email: claims.email || '',
+      idToken: tokens.id_token,
       expiresAt: new Date(Date.now() + SESSION_TTL),
     });
 

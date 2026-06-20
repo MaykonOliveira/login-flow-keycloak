@@ -32,7 +32,8 @@
         "pkce.code.challenge.method": "S256",
         "backchannel.logout.url": "http://auth-service:3000/auth/backchannel-logout",
         "backchannel.logout.session.required": "true",
-        "backchannel.logout.revoke.offline.tokens": "false"
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "post.logout.redirect.uris": "http://localhost:8000/auth/login"
       },
       "defaultClientScopes": [
         "profile",

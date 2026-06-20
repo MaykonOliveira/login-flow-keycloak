@@ -311,8 +311,9 @@ const html = `<!DOCTYPE html>
     }
 
     async function logout() {
-      await fetch('/auth/logout', { method: 'POST' }).catch(() => {});
-      window.location.href = '/auth/login';
+      const res = await fetch('/auth/logout', { method: 'POST' }).catch(() => {});
+      const data = res ? await res.json().catch(() => {}) : null;
+      window.location.href = data?.redirectUrl || '/auth/login';
     }
 
     async function checkSession() {
