@@ -184,7 +184,7 @@
       "firstBrokerLoginFlowAlias": "google-existing-users-only",
       "config": {
         "clientId": "455699707942-6lhcfr3pe4adku5bs476k299cja5826k.apps.googleusercontent.com",
-        "clientSecret": "",
+        "clientSecret": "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",
         "defaultScope": "openid profile email",
         "syncMode": "IMPORT"
       }
