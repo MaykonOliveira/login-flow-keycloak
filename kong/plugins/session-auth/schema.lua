@@ -15,6 +15,12 @@ return {
               default = "http://auth-service:3000",
             },
           },
+          {
+            internal_secret = {
+              type = "string",
+              default = "change-me-in-production",
+            },
+          },
         },
       },
     },

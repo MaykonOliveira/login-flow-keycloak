@@ -43,3 +43,6 @@ services:
         preserve_host: true
     plugins:
       - name: session-auth
+        config:
+          auth_service_url: http://auth-service:3000
+          internal_secret: change-me-in-production

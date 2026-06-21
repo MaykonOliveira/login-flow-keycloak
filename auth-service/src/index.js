@@ -3,6 +3,8 @@ const cookieParser = require('cookie-parser');
 const { generators } = require('openid-client');
 const { MongoClient } = require('mongodb');
 const crypto = require('crypto');
+const rateLimit = require('express-rate-limit');
+const { createRemoteJWKSet, jwtVerify } = require('jose');
 
 const app = express();
 app.use(cookieParser());
@@ -19,10 +21,17 @@ const {
   REDIRECT_URI,
   SESSION_TTL_MS = '1200000',
   MONGO_URL = 'mongodb://localhost:27017/platform-sessions',
+  INTERNAL_SECRET,
 } = process.env;
 
 const KC_PUBLIC_BASE = KEYCLOAK_PUBLIC_URL || KEYCLOAK_URL;
 const SESSION_TTL = parseInt(SESSION_TTL_MS, 10);
+const APP_BASE = REDIRECT_URI ? REDIRECT_URI.replace('/auth/callback', '') : '';
+
+// JWKS fetched lazily on first use
+const jwks = createRemoteJWKSet(
+  new URL(`${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/certs`)
+);
 
 // state → { codeVerifier, redirect } — short-lived, in-memory only
 const pendingAuth = new Map();
@@ -43,8 +52,27 @@ async function connectMongo() {
   console.log('MongoDB connected');
 }
 
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'too_many_attempts' },
+});
+
+function csrfGuard(req, res, next) {
+  const origin = req.headers.origin || req.headers.referer || '';
+  if (!APP_BASE || !origin.startsWith(APP_BASE)) {
+    return res.status(403).json({ error: 'forbidden' });
+  }
+  next();
+}
+
 app.get('/auth/login', (req, res) => {
-  const redirect = req.query.redirect || '/';
+  const raw = req.query.redirect || '/';
+  // Only allow relative paths — block open redirect
+  const redirect = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
+
   const codeVerifier = generators.codeVerifier();
   const codeChallenge = generators.codeChallenge(codeVerifier);
   const state = generators.state();
@@ -146,8 +174,10 @@ app.get('/auth/check', async (req, res) => {
     return res.status(401).json({ error: 'session_expired' });
   }
 
-  // Renew TTL only on navigation (Kong signals via header), not on periodic poll
-  if (req.headers['x-renew-session'] === 'true') {
+  // Renew TTL only when request comes from trusted internal caller (Kong)
+  const renewRequested = req.headers['x-renew-session'] === 'true';
+  const callerTrusted = !INTERNAL_SECRET || req.headers['x-internal-secret'] === INTERNAL_SECRET;
+  if (renewRequested && callerTrusted) {
     await sessions.updateOne(
       { _id: sessionId },
       { $set: { expiresAt: new Date(Date.now() + SESSION_TTL) } }
@@ -157,7 +187,7 @@ app.get('/auth/check', async (req, res) => {
   res.json({ userId: session.userId, name: session.name, email: session.email });
 });
 
-app.post('/auth/logout', async (req, res) => {
+app.post('/auth/logout', csrfGuard, async (req, res) => {
   const sessionId = req.cookies.platform_session;
   let idToken = null;
   if (sessionId) {
@@ -177,7 +207,7 @@ app.post('/auth/logout', async (req, res) => {
   res.json({ ok: true, redirectUrl: logoutUrl.toString() });
 });
 
-app.post('/auth/login-direct', async (req, res) => {
+app.post('/auth/login-direct', csrfGuard, loginLimiter, async (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) {
     return res.status(400).json({ error: 'missing_credentials' });
@@ -239,9 +269,27 @@ app.post('/auth/backchannel-logout', async (req, res) => {
     const logoutToken = req.body.logout_token;
     if (!logoutToken) { console.log('No logout_token in body'); return res.status(400).end(); }
 
-    // Decode JWT payload without signature verification (local dev)
-    const payloadB64 = logoutToken.split('.')[1];
-    const claims = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    // Verify JWT signature and standard claims against Keycloak JWKS
+    let claims;
+    try {
+      const { payload } = await jwtVerify(logoutToken, jwks, {
+        issuer: [
+          `${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM}`,
+          `${KC_PUBLIC_BASE}/realms/${KEYCLOAK_REALM}`,
+        ],
+        audience: CLIENT_ID,
+      });
+      claims = payload;
+    } catch (verifyErr) {
+      console.error('Backchannel logout token verification failed:', verifyErr.message);
+      return res.status(400).end();
+    }
+
+    // OIDC backchannel logout spec requires this event claim
+    if (!claims.events?.['http://schemas.openid.net/event/backchannel-logout']) {
+      console.error('Backchannel logout: missing required events claim');
+      return res.status(400).end();
+    }
 
     const sid = claims.sid;
     const sub = claims.sub;

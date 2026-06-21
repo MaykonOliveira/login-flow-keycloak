@@ -31,8 +31,9 @@ function SessionAuthHandler:access(conf)
   local res, err = httpc:request_uri(conf.auth_service_url .. "/auth/check", {
     method  = "GET",
     headers = {
-      ["Cookie"]           = cookie,
-      ["X-Renew-Session"]  = "true",
+      ["Cookie"]             = cookie,
+      ["X-Renew-Session"]    = "true",
+      ["X-Internal-Secret"]  = conf.internal_secret,
     },
   })
 
