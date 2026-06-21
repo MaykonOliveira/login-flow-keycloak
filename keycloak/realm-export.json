@@ -68,6 +68,8 @@
       "credentials": []
     }
   ],
+  "browserFlow": "browser-with-totp",
+  "directGrantFlow": "direct grant",
   "authenticationFlows": [
     {
       "alias": "google-existing-users-only",
@@ -88,6 +90,58 @@
           "requirement": "REQUIRED",
           "priority": 20,
           "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    },
+    {
+      "alias": "browser-with-totp",
+      "description": "Browser flow with TOTP MFA for main login",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "autheticatorFlow": true,
+          "flowAlias": "browser-with-totp forms"
+        }
+      ]
+    },
+    {
+      "alias": "browser-with-totp forms",
+      "description": "Username/password + OTP sub-flow",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": true,
           "autheticatorFlow": false
         }
       ]
