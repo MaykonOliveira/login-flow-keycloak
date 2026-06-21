@@ -69,8 +69,31 @@
     }
   ],
   "browserFlow": "browser-with-totp",
-  "directGrantFlow": "direct grant",
+  "directGrantFlow": "direct grant without otp",
   "authenticationFlows": [
+    {
+      "alias": "direct grant without otp",
+      "description": "Direct grant for modal re-login — username + password only, no TOTP",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "direct-grant-validate-username",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "direct-grant-validate-password",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    },
     {
       "alias": "google-existing-users-only",
       "description": "Permite login via Google apenas para usuários já cadastrados",
